@@ -276,6 +276,96 @@
         </div>
       </aside>
     </div>
+
+    <!-- Analisis Frekuensi & Penyusun Kombinasi -->
+    <section id="frequencyAnalysisSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold tracking-tight">Analisis Frekuensi &amp; Penyusun Kombinasi</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Terhitung otomatis dari <span id="freqDataCount" class="font-mono font-semibold text-white">0</span> angka di Riwayat Input</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300">
+          Statistik Deskriptif
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-6">
+        <!-- 2 Tabel Ringkas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Tabel Frekuensi Global -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-800">Frekuensi Global Digit (0–9)</h3>
+              <span class="text-[11px] text-slate-500">Top 3 Hot / Bottom 3 Cold</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[320px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white text-[11px] font-semibold">
+                    <th class="py-2 px-3">Digit</th>
+                    <th class="py-2 px-3 text-right">Total</th>
+                    <th class="py-2 px-3 text-right">Persentase (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="globalFreqBody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tabel Frekuensi per Posisi -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-800">Frekuensi per Posisi (P1–P4)</h3>
+              <span class="text-[11px] text-slate-500">Ribuan · Ratusan · Puluhan · Satuan</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[360px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white text-[11px] font-semibold">
+                    <th class="py-2 px-3">Digit</th>
+                    <th class="py-2 px-3 text-right">P1</th>
+                    <th class="py-2 px-3 text-right">P2</th>
+                    <th class="py-2 px-3 text-right">P3</th>
+                    <th class="py-2 px-3 text-right">P4</th>
+                  </tr>
+                </thead>
+                <tbody id="posFreqBody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generator 4 Kombinasi Angka -->
+        <div class="border border-slate-200 rounded-xl bg-slate-50/70 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Generator 4 Kombinasi Angka</h3>
+              <p class="text-xs text-slate-500">Pilih mode penyusunan berdasarkan frekuensi posisi P1–P4</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnModeHot" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white shadow-xs transition">
+                Hot Digits
+              </button>
+              <button id="btnModeCold" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
+                Cold Digits
+              </button>
+              <button id="btnModeMixed" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
+                Campuran (Hot + Cold)
+              </button>
+              <button id="btnRerollCombo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">
+                <span>Acak Ulang</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="comboResults" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Catatan: Hasil di atas hanyalah statistik deskriptif dari data Riwayat Input Anda. Secara matematis, setiap kombinasi 0000–9999 tetap memiliki peluang acak yang sama.
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Import Modal -->
@@ -802,11 +892,199 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    let comboMode = 'hot'; // 'hot' | 'cold' | 'mixed'
+
+    function computeFrequencyStats() {
+      const totalData = state.history.length;
+      const globalCounts = new Array(10).fill(0);
+      const posCounts = Array.from({ length: 4 }, () => new Array(10).fill(0));
+
+      for (const item of state.history) {
+        const str = pad4(item.num);
+        for (let p = 0; p < 4; p++) {
+          const d = parseInt(str[p], 10);
+          globalCounts[d]++;
+          posCounts[p][d]++;
+        }
+      }
+
+      const denom = totalData * 4;
+      const globalStats = globalCounts.map((count, digit) => ({
+        digit,
+        count,
+        pct: denom > 0 ? (count / denom) * 100 : 0,
+      }));
+
+      return { totalData, globalCounts, globalStats, posCounts };
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function rankedDigitsForPos(posArr, ascending = false) {
+      const items = posArr.map((count, digit) => ({ digit, count }));
+      const grouped = new Map();
+      for (const item of items) {
+        if (!grouped.has(item.count)) grouped.set(item.count, []);
+        grouped.get(item.count).push(item.digit);
+      }
+      const sortedCounts = Array.from(grouped.keys()).sort((a, b) =>
+        ascending ? a - b : b - a
+      );
+      const ordered = [];
+      for (const c of sortedCounts) {
+        ordered.push(...shuffleArray(grouped.get(c)));
+      }
+      return ordered;
+    }
+
+    function generateCombinations(stats) {
+      const { totalData, posCounts } = stats;
+      if (totalData === 0) return [];
+
+      const hotRanked = posCounts.map((arr) => rankedDigitsForPos(arr, false));
+      const coldRanked = posCounts.map((arr) => rankedDigitsForPos(arr, true));
+      const combos = [];
+      const seen = new Set();
+
+      for (let attempt = 0; attempt < 40 && combos.length < 4; attempt++) {
+        let digits = [];
+        if (comboMode === 'hot') {
+          digits = hotRanked.map((ranked, p) => {
+            const poolSize = Math.min(3, ranked.length);
+            const idx = attempt === 0 ? 0 : Math.floor(Math.random() * poolSize);
+            return ranked[idx];
+          });
+        } else if (comboMode === 'cold') {
+          digits = coldRanked.map((ranked, p) => {
+            const poolSize = Math.min(3, ranked.length);
+            const idx = attempt === 0 ? 0 : Math.floor(Math.random() * poolSize);
+            return ranked[idx];
+          });
+        } else {
+          // Campuran (Hot + Cold): 2 posisi dari Hot, 2 posisi dari Cold secara seimbang
+          const useHotForPos = shuffleArray([true, true, false, false]);
+          digits = posCounts.map((_, p) => {
+            const ranked = useHotForPos[p] ? hotRanked[p] : coldRanked[p];
+            const poolSize = Math.min(2, ranked.length);
+            const idx = Math.floor(Math.random() * poolSize);
+            return ranked[idx];
+          });
+        }
+        const code = digits.join('');
+        if (!seen.has(code)) {
+          seen.add(code);
+          combos.push(code);
+        }
+      }
+      return combos;
+    }
+
+    function renderFrequencyAnalysis() {
+      const stats = computeFrequencyStats();
+      const { totalData, globalStats, posCounts } = stats;
+
+      document.getElementById('freqDataCount').textContent = formatId(totalData);
+
+      // Determine Top 3 Hot & Bottom 3 Cold digits
+      const hotDigits = new Set();
+      const coldDigits = new Set();
+      if (totalData > 0) {
+        const sortedDesc = globalStats.slice().sort((a, b) => b.count - a.count || a.digit - b.digit);
+        sortedDesc.slice(0, 3).forEach((item) => hotDigits.add(item.digit));
+        const sortedAsc = globalStats.slice().sort((a, b) => a.count - b.count || a.digit - b.digit);
+        sortedAsc.slice(0, 3).forEach((item) => {
+          if (!hotDigits.has(item.digit)) coldDigits.add(item.digit);
+        });
+      }
+
+      // Render Global Frequency Table
+      const globalBody = document.getElementById('globalFreqBody');
+      globalBody.innerHTML = '';
+      for (const row of globalStats) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        let badge = '';
+        if (hotDigits.has(row.digit)) {
+          badge = '<span class="ml-2 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">Hot</span>';
+        } else if (coldDigits.has(row.digit)) {
+          badge = '<span class="ml-2 px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Cold</span>';
+        }
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-mono font-bold text-slate-800">${row.digit}${badge}</td>
+          <td class="py-2 px-3 text-right font-mono text-slate-700">${formatId(row.count)}</td>
+          <td class="py-2 px-3 text-right font-mono text-slate-600">${row.pct.toFixed(1).replace('.', ',')}%</td>
+        `;
+        globalBody.appendChild(tr);
+      }
+
+      // Render Position Frequency Table
+      const posBody = document.getElementById('posFreqBody');
+      posBody.innerHTML = '';
+      const maxPerPos = posCounts.map((arr) => Math.max(...arr));
+      for (let d = 0; d < 10; d++) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        let cellsHtml = `<td class="py-2 px-3 font-mono font-bold text-slate-800">${d}</td>`;
+        for (let p = 0; p < 4; p++) {
+          const val = posCounts[p][d];
+          const isMax = totalData > 0 && val === maxPerPos[p] && val > 0;
+          cellsHtml += `<td class="py-2 px-3 text-right font-mono ${
+            isMax ? 'font-bold text-red-600 bg-red-50/60' : 'text-slate-700'
+          }">${formatId(val)}</td>`;
+        }
+        tr.innerHTML = cellsHtml;
+        posBody.appendChild(tr);
+      }
+
+      // Update Mode Buttons
+      const modeButtons = [
+        { id: 'btnModeHot', mode: 'hot', activeClass: 'bg-red-600 text-white shadow-xs' },
+        { id: 'btnModeCold', mode: 'cold', activeClass: 'bg-blue-600 text-white shadow-xs' },
+        { id: 'btnModeMixed', mode: 'mixed', activeClass: 'bg-slate-800 text-white shadow-xs' },
+      ];
+      const inactiveClass = 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
+      for (const mb of modeButtons) {
+        const el = document.getElementById(mb.id);
+        el.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          comboMode === mb.mode ? mb.activeClass : inactiveClass
+        }`;
+      }
+
+      // Render 4 Combination Chips
+      const comboContainer = document.getElementById('comboResults');
+      comboContainer.innerHTML = '';
+      const combos = generateCombinations(stats);
+      if (combos.length === 0) {
+        comboContainer.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Masukkan minimal 1 angka di Riwayat Input untuk menyusun kombinasi.</div>';
+        return;
+      }
+
+      const modeLabel =
+        comboMode === 'hot' ? 'Hot' : comboMode === 'cold' ? 'Cold' : 'Campuran';
+      combos.forEach((code, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-xl p-3 text-center shadow-xs';
+        card.innerHTML = `
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Kombinasi #${idx + 1} · ${modeLabel}</div>
+          <div class="font-mono text-xl font-extrabold text-slate-900 mt-1 tracking-widest">${code}</div>
+        `;
+        comboContainer.appendChild(card);
+      });
+    }
+
     function renderAll(highlightNum = null) {
       const blockCounts = getBlockCounts();
       renderKpis(blockCounts);
       renderGrid(highlightNum);
       renderHistory();
+      renderFrequencyAnalysis();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -952,10 +1230,25 @@
       showToast('File CSV status 0000–9999 berhasil diunduh.', 'success');
     });
 
+    document.getElementById('btnModeHot').addEventListener('click', () => {
+      comboMode = 'hot';
+      renderFrequencyAnalysis();
+    });
+    document.getElementById('btnModeCold').addEventListener('click', () => {
+      comboMode = 'cold';
+      renderFrequencyAnalysis();
+    });
+    document.getElementById('btnModeMixed').addEventListener('click', () => {
+      comboMode = 'mixed';
+      renderFrequencyAnalysis();
+    });
+    document.getElementById('btnRerollCombo').addEventListener('click', () => {
+      renderFrequencyAnalysis();
+    });
+
     // Init
     loadState();
     renderAll();
   </script>
 </body>
 </html>
-```
