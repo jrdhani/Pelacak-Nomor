@@ -296,7 +296,7 @@
           <div class="border border-slate-200 rounded-xl overflow-hidden">
             <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <h3 class="text-xs sm:text-sm font-bold text-slate-800">Frekuensi Global Digit (0–9)</h3>
-              <span class="text-[11px] text-slate-500">Top 3 Hot / Bottom 3 Cold</span>
+              <span class="text-[11px] text-slate-500">Top 4 Hot / Bottom 4 Cold</span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse min-w-[320px]">
@@ -378,9 +378,13 @@
         </button>
       </div>
       <p class="text-xs text-slate-600">
-        Tempel daftar angka (pisahkan dengan koma, spasi, atau baris baru). Semua angka valid (0000–9999) akan otomatis ditandai merah.
+        Unggah file <strong>.csv / .txt</strong> (otomatis membaca baris <em>Sudah Ditandai</em>) atau tempel daftar angka di bawah ini.
       </p>
-      <textarea id="importTextarea" rows="5" placeholder="Contoh:&#10;0012&#10;1234, 5678&#10;9001" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:border-red-500 outline-none"></textarea>
+      <div>
+        <label for="importFileInput" class="block text-[11px] font-semibold text-slate-700 mb-1">Pilih File CSV / TXT (Opsional)</label>
+        <input id="importFileInput" type="file" accept=".csv,.txt" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
+      </div>
+      <textarea id="importTextarea" rows="5" placeholder="Atau tempel daftar angka:&#10;0012&#10;1234, 5678&#10;9001" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:border-red-500 outline-none"></textarea>
       <div class="flex items-center justify-end gap-2">
         <button id="btnCancelImport" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
         <button id="btnConfirmImport" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Proses & Tandai Merah</button>
@@ -927,10 +931,9 @@
       return copy;
     }
 
-    function rankedDigitsForPos(posArr, ascending = false) {
-      const items = posArr.map((count, digit) => ({ digit, count }));
+    function selectDigitsByGlobalRank(globalStats, ascending = false, count = 4) {
       const grouped = new Map();
-      for (const item of items) {
+      for (const item of globalStats) {
         if (!grouped.has(item.count)) grouped.set(item.count, []);
         grouped.get(item.count).push(item.digit);
       }
@@ -941,43 +944,79 @@
       for (const c of sortedCounts) {
         ordered.push(...shuffleArray(grouped.get(c)));
       }
-      return ordered;
+      return ordered.slice(0, count);
     }
 
-    function generateCombinations(stats) {
+    function placeDigitGroupByPosition(digitItems, posCounts, allowSecondChoice = false) {
+      // digitItems: [{ digit, preferLowest: boolean }] ordered by priority
+      const slots = [null, null, null, null];
+      for (const { digit, preferLowest } of digitItems) {
+        const openPositions = [0, 1, 2, 3].filter((p) => slots[p] === null);
+        // Group open positions by this digit's count at each position
+        const byCount = new Map();
+        for (const p of openPositions) {
+          const c = posCounts[p][digit];
+          if (!byCount.has(c)) byCount.set(c, []);
+          byCount.get(c).push(p);
+        }
+        const sortedCounts = Array.from(byCount.keys()).sort((a, b) =>
+          preferLowest ? a - b : b - a
+        );
+        const rankedPositions = [];
+        for (const c of sortedCounts) {
+          rankedPositions.push(...shuffleArray(byCount.get(c)));
+        }
+        const pickIdx = allowSecondChoice && rankedPositions.length > 1 && Math.random() < 0.45 ? 1 : 0;
+        const chosenPos = rankedPositions[pickIdx];
+        slots[chosenPos] = digit;
+      }
+      return slots.join('');
+    }
+
+    function generateCombinations(stats, hotOrder, coldOrder) {
       const { totalData, posCounts } = stats;
       if (totalData === 0) return [];
 
-      const hotRanked = posCounts.map((arr) => rankedDigitsForPos(arr, false));
-      const coldRanked = posCounts.map((arr) => rankedDigitsForPos(arr, true));
       const combos = [];
       const seen = new Set();
 
-      for (let attempt = 0; attempt < 40 && combos.length < 4; attempt++) {
-        let digits = [];
+      const buildItemList = (attempt) => {
         if (comboMode === 'hot') {
-          digits = hotRanked.map((ranked, p) => {
-            const poolSize = Math.min(3, ranked.length);
-            const idx = attempt === 0 ? 0 : Math.floor(Math.random() * poolSize);
-            return ranked[idx];
-          });
-        } else if (comboMode === 'cold') {
-          digits = coldRanked.map((ranked, p) => {
-            const poolSize = Math.min(3, ranked.length);
-            const idx = attempt === 0 ? 0 : Math.floor(Math.random() * poolSize);
-            return ranked[idx];
-          });
-        } else {
-          // Campuran (Hot + Cold): 2 posisi dari Hot, 2 posisi dari Cold secara seimbang
-          const useHotForPos = shuffleArray([true, true, false, false]);
-          digits = posCounts.map((_, p) => {
-            const ranked = useHotForPos[p] ? hotRanked[p] : coldRanked[p];
-            const poolSize = Math.min(2, ranked.length);
-            const idx = Math.floor(Math.random() * poolSize);
-            return ranked[idx];
-          });
+          const base = hotOrder.map((d) => ({ digit: d, preferLowest: false }));
+          if (attempt === 0) return base;
+          if (attempt === 1) return [base[1], base[0], base[2], base[3]];
+          return shuffleArray(base);
         }
-        const code = digits.join('');
+        if (comboMode === 'cold') {
+          const base = coldOrder.map((d) => ({ digit: d, preferLowest: true }));
+          if (attempt === 0) return base;
+          if (attempt === 1) return [base[1], base[0], base[2], base[3]];
+          return shuffleArray(base);
+        }
+        // Campuran: 2 Hot teratas + 2 Cold terbawah ditempatkan sesuai posisi terkuat/terjarangnya
+        const mixed = [
+          { digit: hotOrder[0], preferLowest: false },
+          { digit: coldOrder[0], preferLowest: true },
+          { digit: hotOrder[1], preferLowest: false },
+          { digit: coldOrder[1], preferLowest: true },
+        ];
+        if (attempt === 0) return mixed;
+        if (attempt === 1) {
+          return [
+            { digit: hotOrder[0], preferLowest: false },
+            { digit: hotOrder[2], preferLowest: false },
+            { digit: coldOrder[0], preferLowest: true },
+            { digit: coldOrder[2], preferLowest: true },
+          ];
+        }
+        const hPair = shuffleArray(hotOrder).slice(0, 2).map((d) => ({ digit: d, preferLowest: false }));
+        const cPair = shuffleArray(coldOrder).slice(0, 2).map((d) => ({ digit: d, preferLowest: true }));
+        return shuffleArray([...hPair, ...cPair]);
+      };
+
+      for (let attempt = 0; attempt < 40 && combos.length < 4; attempt++) {
+        const items = buildItemList(attempt);
+        const code = placeDigitGroupByPosition(items, posCounts, attempt >= 2);
         if (!seen.has(code)) {
           seen.add(code);
           combos.push(code);
@@ -992,16 +1031,17 @@
 
       document.getElementById('freqDataCount').textContent = formatId(totalData);
 
-      // Determine Top 3 Hot & Bottom 3 Cold digits
+      // Determine Top 4 Hot & Bottom 4 Cold digits
+      let hotOrder = [];
+      let coldOrder = [];
       const hotDigits = new Set();
       const coldDigits = new Set();
       if (totalData > 0) {
-        const sortedDesc = globalStats.slice().sort((a, b) => b.count - a.count || a.digit - b.digit);
-        sortedDesc.slice(0, 3).forEach((item) => hotDigits.add(item.digit));
-        const sortedAsc = globalStats.slice().sort((a, b) => a.count - b.count || a.digit - b.digit);
-        sortedAsc.slice(0, 3).forEach((item) => {
-          if (!hotDigits.has(item.digit)) coldDigits.add(item.digit);
-        });
+        hotOrder = selectDigitsByGlobalRank(globalStats, false, 4);
+        hotOrder.forEach((d) => hotDigits.add(d));
+        const remainingStats = globalStats.filter((item) => !hotDigits.has(item.digit));
+        coldOrder = selectDigitsByGlobalRank(remainingStats, true, 4);
+        coldOrder.forEach((d) => coldDigits.add(d));
       }
 
       // Render Global Frequency Table
@@ -1060,7 +1100,7 @@
       // Render 4 Combination Chips
       const comboContainer = document.getElementById('comboResults');
       comboContainer.innerHTML = '';
-      const combos = generateCombinations(stats);
+      const combos = generateCombinations(stats, hotOrder, coldOrder);
       if (combos.length === 0) {
         comboContainer.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Masukkan minimal 1 angka di Riwayat Input untuk menyusun kombinasi.</div>';
         return;
@@ -1069,11 +1109,18 @@
       const modeLabel =
         comboMode === 'hot' ? 'Hot' : comboMode === 'cold' ? 'Cold' : 'Campuran';
       combos.forEach((code, idx) => {
+        const isAlreadyMarked = state.markedSet.has(parseInt(code, 10));
         const card = document.createElement('div');
-        card.className = 'bg-white border border-slate-200 rounded-xl p-3 text-center shadow-xs';
+        card.className = isAlreadyMarked
+          ? 'bg-red-50 border-2 border-red-400 rounded-xl p-3 text-center shadow-xs'
+          : 'bg-white border border-slate-200 rounded-xl p-3 text-center shadow-xs';
+        const statusBadge = isAlreadyMarked
+          ? '<span class="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">Sudah Keluar</span>'
+          : '<span class="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">Belum Keluar</span>';
         card.innerHTML = `
-          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Kombinasi #${idx + 1} · ${modeLabel}</div>
-          <div class="font-mono text-xl font-extrabold text-slate-900 mt-1 tracking-widest">${code}</div>
+          <div class="text-[10px] font-semibold uppercase tracking-wider ${isAlreadyMarked ? 'text-red-500' : 'text-slate-400'}">Kombinasi #${idx + 1} · ${modeLabel}</div>
+          <div class="font-mono text-xl font-extrabold mt-1 tracking-widest ${isAlreadyMarked ? 'text-red-700' : 'text-slate-900'}">${code}</div>
+          ${statusBadge}
         `;
         comboContainer.appendChild(card);
       });
@@ -1185,6 +1232,36 @@
     const closeImport = () => importModal.classList.add('hidden');
     document.getElementById('btnCloseImport').addEventListener('click', closeImport);
     document.getElementById('btnCancelImport').addEventListener('click', closeImport);
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const content = String(ev.target.result || '');
+        const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const extracted = [];
+        const hasStatusCol = lines.some((l) => /belum ditandai|sudah ditandai/i.test(l));
+        for (const line of lines) {
+          const cols = line.split(',').map((c) => c.trim());
+          if (hasStatusCol) {
+            if (cols.length >= 2 && /sudah ditandai/i.test(cols[1]) && /^\d{1,4}$/.test(cols[0])) {
+              extracted.push(cols[0].padStart(4, '0'));
+            }
+          } else {
+            extracted.push(line);
+          }
+        }
+        document.getElementById('importTextarea').value = extracted.join(', ');
+        showToast(
+          hasStatusCol
+            ? `${extracted.length} angka berstatus 'Sudah Ditandai' dimuat dari file.`
+            : `Isi file dimuat ke kotak import.`,
+          'info'
+        );
+      };
+      reader.readAsText(file);
+    });
+
     document.getElementById('btnConfirmImport').addEventListener('click', () => {
       const text = document.getElementById('importTextarea').value;
       const { valid } = parseNumbers(text);
@@ -1252,3 +1329,4 @@
   </script>
 </body>
 </html>
+```
