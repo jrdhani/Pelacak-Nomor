@@ -2,8 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pelacak Angka 0000–9999 | Dashboard Interaktif</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pelacak Angka" />
+  <title>Pelacak Angka 0000–9999 | Dashboard Periode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -23,7 +26,26 @@
     };
   </script>
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+    .ios-header {
+      padding-top: env(safe-area-inset-top);
+    }
+    .ios-main {
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    }
+    .ios-toast {
+      bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
     .num-cell {
       font-family: 'JetBrains Mono', monospace;
       transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
@@ -39,10 +61,10 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toastContainer" class="fixed ios-toast right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Top Navigation -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+  <header class="ios-header bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center shadow-lg shadow-red-900/30">
@@ -50,7 +72,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight">Pelacak Angka 0000–9999</h1>
-          <p class="text-xs text-slate-400">Input nomor untuk menandai merah secara otomatis</p>
+          <p class="text-xs text-slate-400">Catatan periode Rabu · Sabtu · Minggu &amp; analisis frekuensi</p>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
@@ -70,66 +92,130 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Input & Quick Action Panel -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-      <div class="flex flex-col lg:flex-row lg:items-end gap-4">
-        <div class="flex-1">
-          <label for="numberInput" class="block text-sm font-semibold text-slate-800 mb-1.5">
-            Input Nomor (0000 – 9999)
-          </label>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <div class="relative flex-1">
-              <input
-                id="numberInput"
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                placeholder="Ketik angka lalu tekan Enter (misal: 1234 atau 0042, 5678)"
-                class="w-full pl-4 pr-20 py-3 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 outline-none font-mono text-base font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 transition"
-              />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">
-                Enter ↵
-              </span>
-            </div>
-            <button
-              id="btnMarkNumber"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm shadow-sm shadow-red-600/20 transition whitespace-nowrap"
-            >
-              <i data-lucide="highlighter" class="w-4 h-4"></i>
-              <span>Tandai Merah</span>
-            </button>
-            <button
-              id="btnUnmarkNumber"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200 transition whitespace-nowrap"
-            >
-              <i data-lucide="eraser" class="w-4 h-4"></i>
-              <span>Hapus Tanda</span>
-            </button>
+  <main class="ios-main max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+    <!-- Input Periode & 3 Kombinasi -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Input Periode (Rabu, Sabtu, Minggu)</h2>
+          <p class="text-xs text-slate-500">Pilih tanggal jadwal dari daftar lalu masukkan hingga 3 kombinasi angka 4 digit</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <!-- 3 Dropdown Terpisah: Tahun -> Bulan -> Tanggal (Rabu, Sabtu, Minggu) -->
+        <div class="lg:col-span-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-700">Pilih Jadwal (Tahun · Bulan · Tanggal)</span>
+            <span id="periodDayBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">—</span>
           </div>
-          <p class="mt-2 text-xs text-slate-500">
-            Tips: Anda bisa memasukkan satu angka (<span class="font-mono text-slate-700">1234</span>) atau beberapa sekaligus dipisah koma/spasi (<span class="font-mono text-slate-700">0001, 1234, 9999</span>), atau klik langsung angka di tabel.
-          </p>
+          <div class="grid grid-cols-12 gap-1.5">
+            <select
+              id="periodYearSelect"
+              aria-label="Tahun periode"
+              class="col-span-4 px-2 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 outline-none text-sm font-semibold text-slate-800 bg-white transition"
+            ></select>
+            <select
+              id="periodMonthSelect"
+              aria-label="Bulan periode"
+              class="col-span-4 px-2 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 outline-none text-sm font-semibold text-slate-800 bg-white transition"
+            ></select>
+            <select
+              id="periodDaySelect"
+              aria-label="Tanggal periode"
+              class="col-span-4 px-2 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 outline-none text-sm font-semibold text-slate-800 bg-white transition"
+            ></select>
+          </div>
         </div>
 
-        <!-- Last Marked & Undo -->
-        <div class="lg:w-72 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Terakhir Ditandai</div>
-            <div id="lastMarkedDisplay" class="font-mono text-xl font-bold text-slate-900 mt-0.5">—</div>
+        <!-- 3 Kotak Input Angka -->
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">3 Kombinasi Angka (0000–9999)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <input
+              id="numSlot1" pattern="[0-9]*"
+              type="text"
+              inputmode="numeric"
+              maxlength="24"
+              autocomplete="off"
+              placeholder="Angka 1"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 outline-none font-mono text-base font-bold text-center text-slate-900 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 transition"
+            />
+            <input
+              id="numSlot2" pattern="[0-9]*"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              autocomplete="off"
+              placeholder="Angka 2"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 outline-none font-mono text-base font-bold text-center text-slate-900 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 transition"
+            />
+            <input
+              id="numSlot3" pattern="[0-9]*"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              autocomplete="off"
+              placeholder="Angka 3"
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 outline-none font-mono text-base font-bold text-center text-slate-900 placeholder:font-sans placeholder:text-xs placeholder:font-normal placeholder:text-slate-400 transition"
+            />
           </div>
+        </div>
+
+        <!-- Tombol Simpan & Hapus -->
+        <div class="lg:col-span-3 flex gap-2">
+          <button
+            id="btnMarkNumber"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold text-sm shadow-sm shadow-red-600/20 transition whitespace-nowrap"
+          >
+            <i data-lucide="highlighter" class="w-4 h-4"></i>
+            <span>Tandai Merah</span>
+          </button>
+          <button
+            id="btnUnmarkNumber"
+            type="button"
+            title="Hapus tanda angka yang diketik"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition whitespace-nowrap"
+          >
+            <i data-lucide="eraser" class="w-4 h-4"></i>
+            <span>Hapus</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
+        <span>Tips: Ketik 3 angka di kotak (atau tempel <span class="font-mono text-slate-700">5705, 7843, 5492</span> di kotak Angka 1) lalu tekan Enter, atau klik langsung angka di tabel.</span>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-400">Terakhir: <strong id="lastMarkedDisplay" class="font-mono text-slate-800">—</strong></span>
           <button
             id="btnUndoLast"
             type="button"
             disabled
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-semibold border border-slate-200 shadow-sm transition"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-[11px] font-semibold transition"
           >
-            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            <i data-lucide="undo-2" class="w-3 h-3"></i>
             <span>Undo</span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- Filter Rentang Waktu -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="calendar-range" class="w-4 h-4 text-red-600"></i>
+        <span class="text-xs sm:text-sm font-bold text-slate-800">Filter Periode Waktu:</span>
+      </div>
+      <div id="timeRangeButtons" class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-range="1m" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">1 Bulan</button>
+        <button type="button" data-range="3m" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">3 Bulan</button>
+        <button type="button" data-range="6m" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">6 Bulan</button>
+        <button type="button" data-range="1y" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">1 Tahun</button>
+        <button type="button" data-range="all" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shadow-xs transition">Keseluruhan</button>
+      </div>
+      <div class="text-xs text-slate-500">
+        Menampilkan <strong id="activePeriodCount" class="font-mono text-slate-900">0</strong> periode (<strong id="activeEntryCount" class="font-mono text-red-600">0</strong> angka)
       </div>
     </section>
 
@@ -226,7 +312,7 @@
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input
-                id="searchFilter"
+                id="searchFilter" pattern="[0-9]*"
                 type="text"
                 inputmode="numeric"
                 placeholder="Cari angka..."
@@ -260,18 +346,18 @@
         </div>
       </section>
 
-      <!-- History Sidebar -->
+      <!-- History Sidebar (Grouped by Period Date) -->
       <aside class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Riwayat Input</h2>
-            <p class="text-xs text-slate-500">Urutan terbaru di atas</p>
+            <h2 class="text-sm font-bold text-slate-800">Riwayat per Periode</h2>
+            <p class="text-xs text-slate-500">Tanggal terbaru di atas</p>
           </div>
           <span id="historyCountBadge" class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-mono text-xs font-bold">0</span>
         </div>
-        <div id="historyList" class="p-3 max-h-[520px] overflow-y-auto divide-y divide-slate-100">
+        <div id="historyList" class="p-3 max-h-[540px] overflow-y-auto space-y-2.5">
           <div class="py-10 text-center text-xs text-slate-400">
-            Belum ada nomor yang ditandai.
+            Belum ada periode yang dicatat.
           </div>
         </div>
       </aside>
@@ -282,7 +368,9 @@
       <div class="bg-slate-900 text-white px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-sm sm:text-base font-bold tracking-tight">Analisis Frekuensi &amp; Penyusun Kombinasi</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Terhitung otomatis dari <span id="freqDataCount" class="font-mono font-semibold text-white">0</span> angka di Riwayat Input</p>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Terhitung otomatis dari <span id="freqDataCount" class="font-mono font-semibold text-white">0</span> angka pada filter <span id="freqRangeLabel" class="font-semibold text-red-300">Keseluruhan</span>
+          </p>
         </div>
         <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300">
           Statistik Deskriptif
@@ -350,7 +438,7 @@
           <div id="comboResults" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
           <p class="text-[11px] text-slate-500 leading-relaxed">
-            Catatan: Hasil di atas hanyalah statistik deskriptif dari data Riwayat Input Anda. Secara matematis, setiap kombinasi 0000–9999 tetap memiliki peluang acak yang sama.
+            Catatan: Hasil di atas hanyalah statistik deskriptif dari data pada filter waktu aktif. Secara matematis, setiap kombinasi 0000–9999 tetap memiliki peluang acak yang sama.
           </p>
         </div>
       </div>
@@ -367,16 +455,16 @@
         </button>
       </div>
       <p class="text-xs text-slate-600">
-        Unggah file <strong>.csv / .txt</strong> (otomatis membaca baris <em>Sudah Ditandai</em>) atau tempel daftar angka di bawah ini.
+        Unggah file <strong>.csv / .txt</strong> (otomatis membaca tanggal jika tersedia &amp; baris <em>Sudah Ditandai</em>) atau tempel daftar angka di bawah ini.
       </p>
       <div>
         <label for="importFileInput" class="block text-[11px] font-semibold text-slate-700 mb-1">Pilih File CSV / TXT (Opsional)</label>
         <input id="importFileInput" type="file" accept=".csv,.txt" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
       </div>
-      <textarea id="importTextarea" rows="5" placeholder="Atau tempel daftar angka:&#10;0012&#10;1234, 5678&#10;9001" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:border-red-500 outline-none"></textarea>
+      <textarea id="importTextarea" rows="5" placeholder="Atau tempel daftar angka:&#10;5705, 7843, 5492&#10;atau format: 2026-12-02, 5705, 7843, 5492" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:border-red-500 outline-none"></textarea>
       <div class="flex items-center justify-end gap-2">
         <button id="btnCancelImport" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
-        <button id="btnConfirmImport" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Proses & Tandai Merah</button>
+        <button id="btnConfirmImport" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Proses &amp; Tandai Merah</button>
       </div>
     </div>
   </div>
@@ -389,8 +477,8 @@
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="text-base font-bold text-slate-900">Reset Semua Tanda?</h3>
-          <p class="text-xs text-slate-600 mt-0.5">Seluruh tanda merah dan riwayat input akan dihapus.</p>
+          <h3 class="text-base font-bold text-slate-900">Reset Semua Data?</h3>
+          <p class="text-xs text-slate-600 mt-0.5">Seluruh catatan periode, tanda merah, dan riwayat akan dihapus.</p>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2">
@@ -402,43 +490,216 @@
 
   <script>
     const STORAGE_KEY = 'pelacak_angka_0000_9999_v1';
+    const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const FULL_MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const DRAW_DAYS = new Set([0, 3, 6]); // Minggu, Rabu, Sabtu
+    const RANGE_LABELS = {
+      '1m': '1 Bulan Terakhir',
+      '3m': '3 Bulan Terakhir',
+      '6m': '6 Bulan Terakhir',
+      '1y': '1 Tahun Terakhir',
+      'all': 'Keseluruhan',
+    };
 
     const state = {
-      markedSet: new Set(),
-      history: [], // [{ num: 1234, time: '10:07:00' }] newest first
-      viewMode: 'tenCol', // 'tenCol' | 'blockFocus'
-      activeBlock: 0, // 0..9
-      page: 0, // 0..9 (100 rows per page in tenCol mode)
-      statusFilter: 'all', // 'all' | 'unmarked' | 'marked'
+      history: [], // [{ num: 5705, date: '2026-12-02', time: '19:46:00' }]
+      markedSet: new Set(), // derived from filtered history for active timeRange
+      timeRange: 'all', // '1m' | '3m' | '6m' | '1y' | 'all'
+      viewMode: 'tenCol',
+      activeBlock: 0,
+      page: 0,
+      statusFilter: 'all',
       searchQuery: '',
       lastMarked: null,
       showChart: false,
       chartInstance: null,
+      pendingImportPairs: null, // [{ num, date }] when imported from structured CSV
     };
 
     const pad4 = (n) => String(n).padStart(4, '0');
     const formatId = (n) => n.toLocaleString('id-ID');
+
+    function getTodayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseIsoDate(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateIndo(iso) {
+      const dt = parseIsoDate(iso);
+      if (!dt) return { dayName: 'Tanpa Tanggal', label: 'Tanpa Tanggal', isDrawDay: false };
+      const dayIdx = dt.getDay();
+      const dayName = DAYS_ID[dayIdx];
+      const dStr = String(dt.getDate()).padStart(2, '0');
+      const mStr = MONTHS_ID[dt.getMonth()];
+      return {
+        dayName,
+        label: `${dayName}, ${dStr} ${mStr} ${dt.getFullYear()}`,
+        isDrawDay: DRAW_DAYS.has(dayIdx),
+      };
+    }
+
+    function toIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function initYearAndMonthSelects() {
+      const yearEl = document.getElementById('periodYearSelect');
+      const monthEl = document.getElementById('periodMonthSelect');
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      yearEl.innerHTML = '';
+      for (let y = currentYear; y >= 2010; y--) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearEl.appendChild(opt);
+      }
+      yearEl.value = String(currentYear);
+
+      monthEl.innerHTML = '';
+      for (let m = 0; m < 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = String(m);
+        opt.textContent = FULL_MONTHS_ID[m];
+        monthEl.appendChild(opt);
+      }
+      monthEl.value = String(now.getMonth());
+    }
+
+    function populateDaySelect() {
+      const year = parseInt(document.getElementById('periodYearSelect').value, 10);
+      const month = parseInt(document.getElementById('periodMonthSelect').value, 10);
+      const dayEl = document.getElementById('periodDaySelect');
+      const prevVal = dayEl.value;
+      const todayIso = getTodayIso();
+
+      const countByDate = new Map();
+      for (const item of state.history) {
+        if (item.date) {
+          countByDate.set(item.date, (countByDate.get(item.date) || 0) + 1);
+        }
+      }
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const options = [];
+      for (let d = daysInMonth; d >= 1; d--) {
+        const dt = new Date(year, month, d);
+        const iso = toIsoDate(dt);
+        if (iso > todayIso) continue;
+        if (DRAW_DAYS.has(dt.getDay())) {
+          options.push({ iso, dayNum: d, dayName: DAYS_ID[dt.getDay()] });
+        }
+      }
+
+      dayEl.innerHTML = '';
+      if (options.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Belum ada jadwal';
+        dayEl.appendChild(opt);
+      } else {
+        for (const item of options) {
+          const opt = document.createElement('option');
+          opt.value = item.iso;
+          const cnt = countByDate.get(item.iso) || 0;
+          const dStr = String(item.dayNum).padStart(2, '0');
+          const cntTag = cnt > 0 ? ` (${cnt})` : '';
+          opt.textContent = `${item.dayName}, ${dStr}${cntTag}`;
+          dayEl.appendChild(opt);
+        }
+        if (prevVal && options.some((o) => o.iso === prevVal)) {
+          dayEl.value = prevVal;
+        } else {
+          dayEl.value = options[0].iso;
+        }
+      }
+      updatePeriodDayBadge();
+    }
+
+    function getSelectedPeriodIso() {
+      return document.getElementById('periodDaySelect').value || getTodayIso();
+    }
+
+    function updatePeriodDayBadge() {
+      const dateVal = document.getElementById('periodDaySelect').value;
+      const badge = document.getElementById('periodDayBadge');
+      const info = formatDateIndo(dateVal);
+      badge.textContent = info.dayName;
+      badge.className = info.isDrawDay
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600';
+    }
+
+    function getRangeCutoffIso(range) {
+      if (range === 'all') return null;
+      const d = new Date();
+      if (range === '1m') d.setMonth(d.getMonth() - 1);
+      else if (range === '3m') d.setMonth(d.getMonth() - 3);
+      else if (range === '6m') d.setMonth(d.getMonth() - 6);
+      else if (range === '1y') d.setFullYear(d.getFullYear() - 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getFilteredHistory() {
+      const cutoff = getRangeCutoffIso(state.timeRange);
+      if (!cutoff) return state.history;
+      return state.history.filter((item) => item.date && item.date >= cutoff);
+    }
+
+    function syncDerivedState() {
+      const filtered = getFilteredHistory();
+      state.markedSet = new Set(filtered.map((item) => item.num));
+      state.lastMarked = filtered.length > 0 ? filtered[0].num : null;
+      return filtered;
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.marked)) {
-          parsed.marked.forEach((n) => {
-            if (Number.isInteger(n) && n >= 0 && n <= 9999) state.markedSet.add(n);
-          });
-        }
+        const loadedHistory = [];
+        const seenLegacy = new Set();
+
         if (Array.isArray(parsed.history)) {
-          state.history = parsed.history.filter(
-            (item) => item && Number.isInteger(item.num) && state.markedSet.has(item.num)
-          );
+          for (const item of parsed.history) {
+            if (item && Number.isInteger(item.num) && item.num >= 0 && item.num <= 9999) {
+              loadedHistory.push({
+                num: item.num,
+                date: typeof item.date === 'string' ? item.date : '',
+                time: typeof item.time === 'string' ? item.time : '',
+              });
+              seenLegacy.add(item.num);
+            }
+          }
         }
-        if (state.history.length > 0) {
-          state.lastMarked = state.history[0].num;
+        if (Array.isArray(parsed.marked)) {
+          for (const n of parsed.marked) {
+            if (Number.isInteger(n) && n >= 0 && n <= 9999 && !seenLegacy.has(n)) {
+              loadedHistory.push({ num: n, date: '', time: '' });
+            }
+          }
         }
+        state.history = loadedHistory;
       } catch (e) {
-        // Ignore storage errors in restricted environments
+        // Ignore storage errors
       }
     }
 
@@ -447,8 +708,8 @@
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({
-            marked: Array.from(state.markedSet),
-            history: state.history.slice(0, 500),
+            marked: Array.from(new Set(state.history.map((h) => h.num))),
+            history: state.history.slice(0, 2000),
           })
         );
       } catch (e) {
@@ -484,77 +745,63 @@
           continue;
         }
         const n = parseInt(tok, 10);
-        if (n < 0 || n > 9999) {
-          invalid.push(tok);
-        } else {
-          valid.push(n);
-        }
+        if (n < 0 || n > 9999) invalid.push(tok);
+        else valid.push(n);
       }
       return { valid, invalid };
     }
 
-    function markNumbers(nums) {
-      if (nums.length === 0) return;
+    function addEntries(entries) {
+      // entries: [{ num, date }]
+      if (entries.length === 0) return;
       const now = new Date().toLocaleTimeString('id-ID', { hour12: false });
       let addedCount = 0;
-      let dupCount = 0;
+      let dupInPeriodCount = 0;
       let lastAdded = null;
 
-      for (const n of nums) {
-        if (state.markedSet.has(n)) {
-          dupCount++;
-        } else {
-          state.markedSet.add(n);
-          state.history.unshift({ num: n, time: now });
-          addedCount++;
-          lastAdded = n;
+      for (const { num, date } of entries) {
+        const existsSamePeriod = state.history.some((h) => h.num === num && h.date === date);
+        if (existsSamePeriod) {
+          dupInPeriodCount++;
+          continue;
         }
+        state.history.unshift({ num, date, time: now });
+        addedCount++;
+        lastAdded = num;
       }
 
-      if (lastAdded !== null) {
-        state.lastMarked = lastAdded;
-        if (nums.length === 1) {
-          // Jump page/block to show the newly marked number
-          state.activeBlock = Math.floor(lastAdded / 1000);
-          state.page = Math.floor((lastAdded % 1000) / 100);
-        }
+      if (lastAdded !== null && entries.length === 1) {
+        state.activeBlock = Math.floor(lastAdded / 1000);
+        state.page = Math.floor((lastAdded % 1000) / 100);
       }
 
       saveState();
       renderAll(lastAdded);
 
-      if (addedCount > 0 && dupCount === 0) {
+      if (addedCount > 0 && dupInPeriodCount === 0) {
         showToast(
           addedCount === 1
             ? `Nomor ${pad4(lastAdded)} ditandai merah.`
-            : `${addedCount} nomor berhasil ditandai merah.`,
+            : `${addedCount} nomor berhasil dicatat & ditandai merah.`,
           'success'
         );
-      } else if (addedCount > 0 && dupCount > 0) {
-        showToast(`${addedCount} ditandai merah, ${dupCount} sudah ditandai sebelumnya.`, 'info');
-      } else if (dupCount > 0) {
-        showToast(
-          nums.length === 1
-            ? `Nomor ${pad4(nums[0])} sudah ditandai sebelumnya.`
-            : `Semua (${dupCount}) nomor sudah ditandai sebelumnya.`,
-          'warn'
-        );
+      } else if (addedCount > 0 && dupInPeriodCount > 0) {
+        showToast(`${addedCount} dicatat, ${dupInPeriodCount} sudah ada di tanggal tersebut.`, 'info');
+      } else if (dupInPeriodCount > 0) {
+        showToast('Nomor tersebut sudah dicatat pada tanggal periode yang sama.', 'warn');
       }
     }
 
-    function unmarkNumbers(nums) {
-      let removed = 0;
+    function removeByNumbers(nums) {
       const toRemove = new Set(nums);
-      for (const n of toRemove) {
-        if (state.markedSet.delete(n)) removed++;
-      }
+      const before = state.history.length;
+      state.history = state.history.filter((h) => !toRemove.has(h.num));
+      const removed = before - state.history.length;
       if (removed > 0) {
-        state.history = state.history.filter((h) => !toRemove.has(h.num));
-        state.lastMarked = state.history.length > 0 ? state.history[0].num : null;
         saveState();
         renderAll();
         showToast(
-          removed === 1 ? `Tanda pada ${pad4(nums[0])} dihapus.` : `${removed} tanda berhasil dihapus.`,
+          nums.length === 1 ? `Tanda pada ${pad4(nums[0])} dihapus.` : `${removed} catatan angka dihapus.`,
           'info'
         );
       } else {
@@ -562,23 +809,52 @@
       }
     }
 
-    function toggleNumber(n) {
-      if (state.markedSet.has(n)) {
-        unmarkNumbers([n]);
-      } else {
-        markNumbers([n]);
+    function removeEntryAtDate(num, date) {
+      const idx = state.history.findIndex((h) => h.num === num && h.date === date);
+      if (idx === -1) return;
+      state.history.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast(`Nomor ${pad4(num)} dihapus dari periode.`, 'info');
+    }
+
+    function removePeriod(date) {
+      const before = state.history.length;
+      state.history = state.history.filter((h) => h.date !== date);
+      if (state.history.length !== before) {
+        saveState();
+        renderAll();
+        showToast('Seluruh angka pada periode tersebut dihapus.', 'info');
       }
     }
 
-    function handleInputSubmit(mode = 'mark') {
-      const inputEl = document.getElementById('numberInput');
-      const raw = inputEl.value.trim();
-      if (!raw) {
-        showToast('Masukkan angka 0000–9999 terlebih dahulu.', 'warn');
-        inputEl.focus();
+    function toggleNumberInGrid(n) {
+      if (state.markedSet.has(n)) {
+        removeByNumbers([n]);
+      } else {
+        const dateVal = getSelectedPeriodIso();
+        addEntries([{ num: n, date: dateVal }]);
+      }
+    }
+
+    function collectSlotNumbers() {
+      const slots = [
+        document.getElementById('numSlot1'),
+        document.getElementById('numSlot2'),
+        document.getElementById('numSlot3'),
+      ];
+      const rawCombined = slots.map((s) => s.value.trim()).filter(Boolean).join(' ');
+      return { rawCombined, slots };
+    }
+
+    function handlePeriodSubmit(mode = 'mark') {
+      const { rawCombined, slots } = collectSlotNumbers();
+      if (!rawCombined) {
+        showToast('Masukkan minimal 1 angka (0000–9999).', 'warn');
+        slots[0].focus();
         return;
       }
-      const { valid, invalid } = parseNumbers(raw);
+      const { valid, invalid } = parseNumbers(rawCombined);
       if (invalid.length > 0 && valid.length === 0) {
         showToast(`Input tidak valid: "${invalid[0]}". Gunakan angka 0000–9999.`, 'error');
         return;
@@ -586,13 +862,16 @@
       if (invalid.length > 0) {
         showToast(`${invalid.length} input diabaikan karena bukan 0000–9999.`, 'warn');
       }
+
       if (mode === 'mark') {
-        markNumbers(valid);
+        const dateVal = getSelectedPeriodIso();
+        addEntries(valid.map((num) => ({ num, date: dateVal })));
       } else {
-        unmarkNumbers(valid);
+        removeByNumbers(valid);
       }
-      inputEl.value = '';
-      inputEl.focus();
+
+      slots.forEach((s) => (s.value = ''));
+      slots[0].focus();
     }
 
     function getBlockCounts() {
@@ -601,6 +880,20 @@
         counts[Math.floor(n / 1000)]++;
       });
       return counts;
+    }
+
+    function renderTimeRangeBar(filteredHistory) {
+      const btns = document.querySelectorAll('#timeRangeButtons button[data-range]');
+      btns.forEach((btn) => {
+        const isActive = btn.dataset.range === state.timeRange;
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shadow-xs transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      });
+      const uniqueDates = new Set(filteredHistory.map((h) => h.date || 'no-date'));
+      document.getElementById('activePeriodCount').textContent = formatId(uniqueDates.size);
+      document.getElementById('activeEntryCount').textContent = formatId(filteredHistory.length);
+      document.getElementById('freqRangeLabel').textContent = RANGE_LABELS[state.timeRange] || 'Keseluruhan';
     }
 
     function renderKpis(blockCounts) {
@@ -619,7 +912,6 @@
         state.lastMarked !== null ? pad4(state.lastMarked) : '—';
       document.getElementById('btnUndoLast').disabled = state.history.length === 0;
 
-      // Render block strip
       const strip = document.getElementById('blockStrip');
       strip.innerHTML = '';
       for (let b = 0; b < 10; b++) {
@@ -650,9 +942,7 @@
         strip.appendChild(btn);
       }
 
-      if (state.showChart) {
-        renderChart(blockCounts);
-      }
+      if (state.showChart) renderChart(blockCounts);
     }
 
     function renderChart(blockCounts) {
@@ -672,18 +962,8 @@
         data: {
           labels,
           datasets: [
-            {
-              label: 'Sudah Ditandai (Merah)',
-              data: blockCounts,
-              backgroundColor: '#dc2626',
-              borderRadius: 4,
-            },
-            {
-              label: 'Belum Ditandai',
-              data: unmarkedData,
-              backgroundColor: '#e2e8f0',
-              borderRadius: 4,
-            },
+            { label: 'Sudah Ditandai (Merah)', data: blockCounts, backgroundColor: '#dc2626', borderRadius: 4 },
+            { label: 'Belum Ditandai', data: unmarkedData, backgroundColor: '#e2e8f0', borderRadius: 4 },
           ],
         },
         options: {
@@ -704,9 +984,7 @@
       const isMarked = state.markedSet.has(n);
       if (state.statusFilter === 'marked' && !isMarked) return false;
       if (state.statusFilter === 'unmarked' && isMarked) return false;
-      if (state.searchQuery) {
-        return pad4(n).includes(state.searchQuery);
-      }
+      if (state.searchQuery) return pad4(n).includes(state.searchQuery);
       return true;
     }
 
@@ -784,9 +1062,7 @@
                   ? 'bg-red-600 text-white shadow-xs hover:bg-red-700'
                   : 'bg-white text-slate-700 hover:bg-slate-100'
               }${highlightNum === n ? ' just-marked' : ''}`;
-              tr.appendChild(td);
               td.appendChild(btn);
-              continue;
             }
             tr.appendChild(td);
           }
@@ -797,11 +1073,9 @@
           container.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">Tidak ada angka yang cocok dengan filter di halaman ini.</div>';
           return;
         }
-
         table.appendChild(tbody);
         container.appendChild(table);
       } else {
-        // Fokus 1 Blok (1,000 numbers in 10 columns x 100 rows or responsive grid)
         const b = state.activeBlock;
         document.getElementById('activeBlockLabel').textContent = `${b}000–${b}999`;
 
@@ -848,49 +1122,80 @@
           container.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">Tidak ada angka yang cocok dengan filter di blok ini.</div>';
           return;
         }
-
         grid.appendChild(frag);
         container.appendChild(grid);
       }
     }
 
-    function renderHistory() {
+    function renderHistory(filteredHistory) {
       const list = document.getElementById('historyList');
       const badge = document.getElementById('historyCountBadge');
-      badge.textContent = formatId(state.markedSet.size);
+      badge.textContent = formatId(filteredHistory.length);
 
-      if (state.history.length === 0) {
-        list.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Belum ada nomor yang ditandai.</div>';
+      if (filteredHistory.length === 0) {
+        list.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Belum ada periode yang dicatat pada rentang waktu ini.</div>';
         return;
       }
 
-      const frag = document.createDocumentFragment();
-      state.history.slice(0, 100).forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'py-2 px-1 flex items-center justify-between gap-2';
-        row.innerHTML = `
-          <div class="flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-red-500"></span>
-            <button type="button" data-jump="${item.num}" class="font-mono text-sm font-bold text-slate-800 hover:text-red-600 transition">${pad4(item.num)}</button>
-            <span class="text-[11px] text-slate-400 font-mono">${item.time}</span>
-          </div>
-          <button type="button" data-remove="${item.num}" class="p-1 rounded hover:bg-red-50 text-slate-400 hover:text-red-600 transition" title="Hapus tanda">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-          </button>
-        `;
-        frag.appendChild(row);
+      // Group entries by date (sorted newest date first; undated at the bottom)
+      const groups = new Map();
+      for (const item of filteredHistory) {
+        const key = item.date || '';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item.num);
+      }
+      const sortedDates = Array.from(groups.keys()).sort((a, b) => {
+        if (!a && !b) return 0;
+        if (!a) return 1;
+        if (!b) return -1;
+        return b.localeCompare(a);
       });
+
+      const frag = document.createDocumentFragment();
+      sortedDates.slice(0, 80).forEach((dateKey) => {
+        const nums = groups.get(dateKey);
+        const info = formatDateIndo(dateKey);
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-2';
+
+        const chipsHtml = nums
+          .map(
+            (n) => `
+            <span class="inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-lg bg-red-600 text-white font-mono text-xs font-bold shadow-xs">
+              <button type="button" data-jump="${n}" class="hover:underline">${pad4(n)}</button>
+              <button type="button" data-remove-num="${n}" data-remove-date="${dateKey}" class="p-0.5 rounded hover:bg-red-700" title="Hapus angka ini">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </span>`
+          )
+          .join('');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0 ${info.isDrawDay ? 'bg-red-500' : 'bg-slate-400'}"></span>
+              <span class="text-xs font-bold text-slate-800 truncate">${info.label}</span>
+            </div>
+            <button type="button" data-remove-period="${dateKey}" class="text-[10px] font-semibold text-slate-400 hover:text-red-600 shrink-0" title="Hapus seluruh periode">
+              Hapus
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chipsHtml}</div>
+        `;
+        frag.appendChild(card);
+      });
+
       list.innerHTML = '';
       list.appendChild(frag);
       if (window.lucide) lucide.createIcons();
     }
 
-    function computeFrequencyStats() {
-      const totalData = state.history.length;
+    function computeFrequencyStats(filteredHistory) {
+      const totalData = filteredHistory.length;
       const globalCounts = new Array(10).fill(0);
       const posCounts = Array.from({ length: 4 }, () => new Array(10).fill(0));
 
-      for (const item of state.history) {
+      for (const item of filteredHistory) {
         const str = pad4(item.num);
         for (let p = 0; p < 4; p++) {
           const d = parseInt(str[p], 10);
@@ -918,8 +1223,6 @@
       return copy;
     }
 
-    // Pilih digit untuk Kombinasi 1 (Hot Global tertinggi -> terendah) atau Kombinasi 2 (Cold Global terendah -> tertinggi)
-    // Jika ada frekuensi global yang seri pada posisi p, pilih yang paling sering (Hot) atau paling sedikit (Cold) di posisi p tersebut.
     function buildGlobalRankedCombo(candidates, globalCounts, posCounts, ascending = false) {
       const remaining = candidates.slice();
       const result = [];
@@ -933,7 +1236,6 @@
         if (tiedGlobal.length === 1) {
           chosen = tiedGlobal[0];
         } else {
-          // Tie-breaker: pakai frekuensi di posisi p
           const targetPos = ascending
             ? Math.min(...tiedGlobal.map((d) => posCounts[p][d]))
             : Math.max(...tiedGlobal.map((d) => posCounts[p][d]));
@@ -946,8 +1248,6 @@
       return result.join('');
     }
 
-    // Pilih digit untuk Kombinasi 3 (Per Posisi Hot) atau Kombinasi 4 (Per Posisi Cold), boleh dobel antar posisi.
-    // Jika di posisi p ada seri, pilih yang globalnya tertinggi (Hot) atau terendah (Cold).
     function buildPerPositionCombo(globalCounts, posCounts, ascending = false) {
       const result = [];
       const allDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -1000,20 +1300,18 @@
       ];
     }
 
-    function renderFrequencyAnalysis() {
-      const stats = computeFrequencyStats();
-      const { totalData, globalCounts, globalStats, posCounts } = stats;
+    function renderFrequencyAnalysis(filteredHistory) {
+      const stats = computeFrequencyStats(filteredHistory);
+      const { totalData, globalStats, posCounts } = stats;
 
       document.getElementById('freqDataCount').textContent = formatId(totalData);
 
-      // Determine 4 Hot & 4 Cold digits (global)
       let hotPool = [];
       let coldPool = [];
       const hotDigits = new Set();
       const coldDigits = new Set();
       if (totalData > 0) {
         const sortedDesc = globalStats.slice().sort((a, b) => b.count - a.count || a.digit - b.digit);
-        // Ambil 4 teratas; jika batas ke-4 seri, masukkan semua yang seri agar tie-breaker posisi memilih di P1..P4
         const cutoffHot = sortedDesc[3].count;
         hotPool = sortedDesc.filter((x) => x.count >= cutoffHot).map((x) => x.digit);
         sortedDesc.slice(0, 4).forEach((x) => hotDigits.add(x.digit));
@@ -1025,7 +1323,6 @@
         sortedAsc.slice(0, 4).forEach((x) => coldDigits.add(x.digit));
       }
 
-      // Render Global Frequency Table
       const globalBody = document.getElementById('globalFreqBody');
       globalBody.innerHTML = '';
       for (const row of globalStats) {
@@ -1045,7 +1342,6 @@
         globalBody.appendChild(tr);
       }
 
-      // Render Position Frequency Table
       const posBody = document.getElementById('posFreqBody');
       posBody.innerHTML = '';
       const maxPerPos = posCounts.map((arr) => Math.max(...arr));
@@ -1064,12 +1360,11 @@
         posBody.appendChild(tr);
       }
 
-      // Render 4 Combination Cards
       const comboContainer = document.getElementById('comboResults');
       comboContainer.innerHTML = '';
       const combos = generateCombinations(stats, hotPool, coldPool);
       if (combos.length === 0) {
-        comboContainer.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Masukkan minimal 1 angka di Riwayat Input untuk menyusun kombinasi.</div>';
+        comboContainer.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Belum ada data pada rentang waktu ini untuk menyusun kombinasi.</div>';
         return;
       }
 
@@ -1093,42 +1388,104 @@
     }
 
     function renderAll(highlightNum = null) {
+      populateDaySelect();
+      const filteredHistory = syncDerivedState();
       const blockCounts = getBlockCounts();
+      renderTimeRangeBar(filteredHistory);
       renderKpis(blockCounts);
       renderGrid(highlightNum);
-      renderHistory();
-      renderFrequencyAnalysis();
+      renderHistory(filteredHistory);
+      renderFrequencyAnalysis(filteredHistory);
       if (window.lucide) lucide.createIcons();
     }
 
-    // Event Listeners
-    document.getElementById('numberInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handleInputSubmit('mark');
+    // Input Slot UX: auto-advance & multi-number paste
+    const slotEls = [
+      document.getElementById('numSlot1'),
+      document.getElementById('numSlot2'),
+      document.getElementById('numSlot3'),
+    ];
+
+    slotEls[0].addEventListener('input', (e) => {
+      const raw = e.target.value;
+      if (/[\s,;]+/.test(raw) || raw.replace(/\D/g, '').length > 4) {
+        const { valid } = parseNumbers(raw);
+        if (valid.length >= 2) {
+          slotEls[0].value = pad4(valid[0]);
+          slotEls[1].value = valid[1] !== undefined ? pad4(valid[1]) : '';
+          slotEls[2].value = valid[2] !== undefined ? pad4(valid[2]) : '';
+          if (valid.length >= 3) slotEls[2].focus();
+          else slotEls[1].focus();
+          return;
+        }
       }
+      e.target.value = raw.replace(/\D/g, '').slice(0, 4);
+      if (e.target.value.length === 4) slotEls[1].focus();
     });
 
-    document.getElementById('btnMarkNumber').addEventListener('click', () => handleInputSubmit('mark'));
-    document.getElementById('btnUnmarkNumber').addEventListener('click', () => handleInputSubmit('unmark'));
+    slotEls[1].addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      if (e.target.value.length === 4) slotEls[2].focus();
+    });
+
+    slotEls[2].addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    slotEls.forEach((el, idx) => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (idx < 2 && el.value.trim() && !slotEls[idx + 1].value.trim() && idx === 0 && !slotEls[1].value && !slotEls[2].value) {
+            handlePeriodSubmit('mark');
+          } else if (idx < 2 && slotEls[idx + 1].value.trim() === '' && e.shiftKey) {
+            slotEls[idx + 1].focus();
+          } else {
+            handlePeriodSubmit('mark');
+          }
+        }
+      });
+    });
+
+    // Cascading Year -> Month -> Day Listeners
+    document.getElementById('periodYearSelect').addEventListener('change', populateDaySelect);
+    document.getElementById('periodMonthSelect').addEventListener('change', populateDaySelect);
+    document.getElementById('periodDaySelect').addEventListener('change', updatePeriodDayBadge);
+
+    // Time Range Filter Listeners
+    document.querySelectorAll('#timeRangeButtons button[data-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.timeRange = btn.dataset.range;
+        renderAll();
+      });
+    });
+
+    document.getElementById('btnMarkNumber').addEventListener('click', () => handlePeriodSubmit('mark'));
+    document.getElementById('btnUnmarkNumber').addEventListener('click', () => handlePeriodSubmit('unmark'));
 
     document.getElementById('btnUndoLast').addEventListener('click', () => {
       if (state.history.length === 0) return;
-      const last = state.history[0].num;
-      unmarkNumbers([last]);
+      state.history.shift();
+      saveState();
+      renderAll();
+      showToast('Input terakhir dibatalkan.', 'info');
     });
 
     document.getElementById('gridContainer').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-num]');
       if (!btn) return;
-      const n = parseInt(btn.dataset.num, 10);
-      toggleNumber(n);
+      toggleNumberInGrid(parseInt(btn.dataset.num, 10));
     });
 
     document.getElementById('historyList').addEventListener('click', (e) => {
-      const rmBtn = e.target.closest('button[data-remove]');
+      const rmPeriodBtn = e.target.closest('button[data-remove-period]');
+      if (rmPeriodBtn) {
+        removePeriod(rmPeriodBtn.dataset.removePeriod);
+        return;
+      }
+      const rmBtn = e.target.closest('button[data-remove-num]');
       if (rmBtn) {
-        unmarkNumbers([parseInt(rmBtn.dataset.remove, 10)]);
+        removeEntryAtDate(parseInt(rmBtn.dataset.removeNum, 10), rmBtn.dataset.removeDate);
         return;
       }
       const jmpBtn = e.target.closest('button[data-jump]');
@@ -1189,15 +1546,21 @@
       }
     });
 
+    document.getElementById('btnRerollCombo').addEventListener('click', () => {
+      renderFrequencyAnalysis(getFilteredHistory());
+    });
+
     // Import Modal
     const importModal = document.getElementById('importModal');
     document.getElementById('btnOpenImport').addEventListener('click', () => {
+      state.pendingImportPairs = null;
       importModal.classList.remove('hidden');
       document.getElementById('importTextarea').focus();
     });
     const closeImport = () => importModal.classList.add('hidden');
     document.getElementById('btnCloseImport').addEventListener('click', closeImport);
     document.getElementById('btnCancelImport').addEventListener('click', closeImport);
+
     document.getElementById('importFileInput').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -1205,38 +1568,67 @@
       reader.onload = (ev) => {
         const content = String(ev.target.result || '');
         const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-        const extracted = [];
+        const pairs = [];
+        const plainNumbers = [];
         const hasStatusCol = lines.some((l) => /belum ditandai|sudah ditandai/i.test(l));
+
         for (const line of lines) {
           const cols = line.split(',').map((c) => c.trim());
           if (hasStatusCol) {
             if (cols.length >= 2 && /sudah ditandai/i.test(cols[1]) && /^\d{1,4}$/.test(cols[0])) {
-              extracted.push(cols[0].padStart(4, '0'));
+              const num = parseInt(cols[0], 10);
+              const dateVal = cols[2] && /^\d{4}-\d{2}-\d{2}$/.test(cols[2]) ? cols[2] : '';
+              pairs.push({ num, date: dateVal });
             }
           } else {
-            extracted.push(line);
+            plainNumbers.push(line);
           }
         }
-        document.getElementById('importTextarea').value = extracted.join(', ');
-        showToast(
-          hasStatusCol
-            ? `${extracted.length} angka berstatus 'Sudah Ditandai' dimuat dari file.`
-            : `Isi file dimuat ke kotak import.`,
-          'info'
-        );
+
+        if (hasStatusCol) {
+          state.pendingImportPairs = pairs;
+          document.getElementById('importTextarea').value = pairs.map((p) => (p.date ? `${p.date}: ${pad4(p.num)}` : pad4(p.num))).join('\n');
+          showToast(`${pairs.length} angka berstatus 'Sudah Ditandai' dimuat dari file.`, 'info');
+        } else {
+          state.pendingImportPairs = null;
+          document.getElementById('importTextarea').value = plainNumbers.join(', ');
+          showToast('Isi file dimuat ke kotak import.', 'info');
+        }
       };
       reader.readAsText(file);
     });
 
     document.getElementById('btnConfirmImport').addEventListener('click', () => {
-      const text = document.getElementById('importTextarea').value;
-      const { valid } = parseNumbers(text);
-      if (valid.length === 0) {
+      if (state.pendingImportPairs && state.pendingImportPairs.length > 0) {
+        const fallbackDate = getSelectedPeriodIso();
+        addEntries(state.pendingImportPairs.map((p) => ({ num: p.num, date: p.date || fallbackDate })));
+        state.pendingImportPairs = null;
+        document.getElementById('importTextarea').value = '';
+        document.getElementById('importFileInput').value = '';
+        closeImport();
+        return;
+      }
+
+      const raw = document.getElementById('importTextarea').value;
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const fallbackDate = getSelectedPeriodIso();
+      const entries = [];
+
+      for (const line of lines) {
+        const dateMatch = line.match(/(\d{4}-\d{2}-\d{2})/);
+        const lineDate = dateMatch ? dateMatch[1] : fallbackDate;
+        const cleanRest = dateMatch ? line.replace(dateMatch[1], '') : line;
+        const { valid } = parseNumbers(cleanRest);
+        for (const num of valid) entries.push({ num, date: lineDate });
+      }
+
+      if (entries.length === 0) {
         showToast('Tidak ditemukan angka valid (0000–9999).', 'warn');
         return;
       }
-      markNumbers(valid);
+      addEntries(entries);
       document.getElementById('importTextarea').value = '';
+      document.getElementById('importFileInput').value = '';
       closeImport();
     });
 
@@ -1246,20 +1638,31 @@
     const closeReset = () => resetModal.classList.add('hidden');
     document.getElementById('btnCancelReset').addEventListener('click', closeReset);
     document.getElementById('btnConfirmReset').addEventListener('click', () => {
-      state.markedSet.clear();
       state.history = [];
-      state.lastMarked = null;
       saveState();
       closeReset();
       renderAll();
-      showToast('Semua tanda merah telah direset.', 'info');
+      showToast('Semua catatan periode dan tanda merah telah direset.', 'info');
     });
 
-    // Export CSV
+    // Export CSV (includes Nomor, Status, Tanggal, Hari; preserves every date occurrence)
     document.getElementById('btnExportCsv').addEventListener('click', () => {
-      const rows = ['Nomor,Status'];
+      const datesByNum = new Map();
+      for (const item of state.history) {
+        if (!datesByNum.has(item.num)) datesByNum.set(item.num, []);
+        datesByNum.get(item.num).push(item.date || '');
+      }
+      const rows = ['Nomor,Status,Tanggal,Hari'];
       for (let n = 0; n <= 9999; n++) {
-        rows.push(`${pad4(n)},${state.markedSet.has(n) ? 'Sudah Ditandai' : 'Belum Ditandai'}`);
+        const dates = datesByNum.get(n);
+        if (dates && dates.length > 0) {
+          for (const d of dates) {
+            const h = d ? formatDateIndo(d).dayName : '';
+            rows.push(`${pad4(n)},Sudah Ditandai,${d},${h}`);
+          }
+        } else {
+          rows.push(`${pad4(n)},Belum Ditandai,,`);
+        }
       }
       const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1270,15 +1673,13 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('File CSV status 0000–9999 berhasil diunduh.', 'success');
-    });
-
-    document.getElementById('btnRerollCombo').addEventListener('click', () => {
-      renderFrequencyAnalysis();
+      showToast('File CSV dengan tanggal periode berhasil diunduh.', 'success');
     });
 
     // Init
     loadState();
+    initYearAndMonthSelects();
+    populateDaySelect();
     renderAll();
   </script>
 </body>
