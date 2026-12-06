@@ -339,26 +339,15 @@
         <div class="border border-slate-200 rounded-xl bg-slate-50/70 p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-800">Generator 4 Kombinasi Angka</h3>
-              <p class="text-xs text-slate-500">Pilih mode penyusunan berdasarkan frekuensi posisi P1–P4</p>
+              <h3 class="text-sm font-bold text-slate-800">Rekomendasi 4 Kombinasi Angka</h3>
+              <p class="text-xs text-slate-500">Disusun otomatis dari 4 kategori (Hot Global, Cold Global, Hot Posisi, Cold Posisi)</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btnModeHot" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white shadow-xs transition">
-                Hot Digits
-              </button>
-              <button id="btnModeCold" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
-                Cold Digits
-              </button>
-              <button id="btnModeMixed" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
-                Campuran (Hot + Cold)
-              </button>
-              <button id="btnRerollCombo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">
-                <span>Acak Ulang</span>
-              </button>
-            </div>
+            <button id="btnRerollCombo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">
+              <span>Acak Ulang Seri</span>
+            </button>
           </div>
 
-          <div id="comboResults" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div id="comboResults" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
           <p class="text-[11px] text-slate-500 leading-relaxed">
             Catatan: Hasil di atas hanyalah statistik deskriptif dari data Riwayat Input Anda. Secara matematis, setiap kombinasi 0000–9999 tetap memiliki peluang acak yang sama.
@@ -896,8 +885,6 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    let comboMode = 'hot'; // 'hot' | 'cold' | 'mixed'
-
     function computeFrequencyStats() {
       const totalData = state.history.length;
       const globalCounts = new Array(10).fill(0);
@@ -931,117 +918,111 @@
       return copy;
     }
 
-    function selectDigitsByGlobalRank(globalStats, ascending = false, count = 4) {
-      const grouped = new Map();
-      for (const item of globalStats) {
-        if (!grouped.has(item.count)) grouped.set(item.count, []);
-        grouped.get(item.count).push(item.digit);
+    // Pilih digit untuk Kombinasi 1 (Hot Global tertinggi -> terendah) atau Kombinasi 2 (Cold Global terendah -> tertinggi)
+    // Jika ada frekuensi global yang seri pada posisi p, pilih yang paling sering (Hot) atau paling sedikit (Cold) di posisi p tersebut.
+    function buildGlobalRankedCombo(candidates, globalCounts, posCounts, ascending = false) {
+      const remaining = candidates.slice();
+      const result = [];
+      for (let p = 0; p < 4; p++) {
+        const targetGlobal = ascending
+          ? Math.min(...remaining.map((d) => globalCounts[d]))
+          : Math.max(...remaining.map((d) => globalCounts[d]));
+        const tiedGlobal = remaining.filter((d) => globalCounts[d] === targetGlobal);
+
+        let chosen;
+        if (tiedGlobal.length === 1) {
+          chosen = tiedGlobal[0];
+        } else {
+          // Tie-breaker: pakai frekuensi di posisi p
+          const targetPos = ascending
+            ? Math.min(...tiedGlobal.map((d) => posCounts[p][d]))
+            : Math.max(...tiedGlobal.map((d) => posCounts[p][d]));
+          const tiedPos = tiedGlobal.filter((d) => posCounts[p][d] === targetPos);
+          chosen = shuffleArray(tiedPos)[0];
+        }
+        result.push(chosen);
+        remaining.splice(remaining.indexOf(chosen), 1);
       }
-      const sortedCounts = Array.from(grouped.keys()).sort((a, b) =>
-        ascending ? a - b : b - a
-      );
-      const ordered = [];
-      for (const c of sortedCounts) {
-        ordered.push(...shuffleArray(grouped.get(c)));
-      }
-      return ordered.slice(0, count);
+      return result.join('');
     }
 
-    function placeDigitGroupByPosition(digitItems, posCounts, allowSecondChoice = false) {
-      // digitItems: [{ digit, preferLowest: boolean }] ordered by priority
-      const slots = [null, null, null, null];
-      for (const { digit, preferLowest } of digitItems) {
-        const openPositions = [0, 1, 2, 3].filter((p) => slots[p] === null);
-        // Group open positions by this digit's count at each position
-        const byCount = new Map();
-        for (const p of openPositions) {
-          const c = posCounts[p][digit];
-          if (!byCount.has(c)) byCount.set(c, []);
-          byCount.get(c).push(p);
+    // Pilih digit untuk Kombinasi 3 (Per Posisi Hot) atau Kombinasi 4 (Per Posisi Cold), boleh dobel antar posisi.
+    // Jika di posisi p ada seri, pilih yang globalnya tertinggi (Hot) atau terendah (Cold).
+    function buildPerPositionCombo(globalCounts, posCounts, ascending = false) {
+      const result = [];
+      const allDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+      for (let p = 0; p < 4; p++) {
+        const targetPos = ascending
+          ? Math.min(...allDigits.map((d) => posCounts[p][d]))
+          : Math.max(...allDigits.map((d) => posCounts[p][d]));
+        const tiedPos = allDigits.filter((d) => posCounts[p][d] === targetPos);
+
+        let chosen;
+        if (tiedPos.length === 1) {
+          chosen = tiedPos[0];
+        } else {
+          const targetGlobal = ascending
+            ? Math.min(...tiedPos.map((d) => globalCounts[d]))
+            : Math.max(...tiedPos.map((d) => globalCounts[d]));
+          const tiedGlobal = tiedPos.filter((d) => globalCounts[d] === targetGlobal);
+          chosen = shuffleArray(tiedGlobal)[0];
         }
-        const sortedCounts = Array.from(byCount.keys()).sort((a, b) =>
-          preferLowest ? a - b : b - a
-        );
-        const rankedPositions = [];
-        for (const c of sortedCounts) {
-          rankedPositions.push(...shuffleArray(byCount.get(c)));
-        }
-        const pickIdx = allowSecondChoice && rankedPositions.length > 1 && Math.random() < 0.45 ? 1 : 0;
-        const chosenPos = rankedPositions[pickIdx];
-        slots[chosenPos] = digit;
+        result.push(chosen);
       }
-      return slots.join('');
+      return result.join('');
     }
 
-    function generateCombinations(stats, hotOrder, coldOrder) {
-      const { totalData, posCounts } = stats;
+    function generateCombinations(stats, hotPool, coldPool) {
+      const { totalData, globalCounts, posCounts } = stats;
       if (totalData === 0) return [];
 
-      const combos = [];
-      const seen = new Set();
-
-      const buildItemList = (attempt) => {
-        if (comboMode === 'hot') {
-          const base = hotOrder.map((d) => ({ digit: d, preferLowest: false }));
-          if (attempt === 0) return base;
-          if (attempt === 1) return [base[1], base[0], base[2], base[3]];
-          return shuffleArray(base);
-        }
-        if (comboMode === 'cold') {
-          const base = coldOrder.map((d) => ({ digit: d, preferLowest: true }));
-          if (attempt === 0) return base;
-          if (attempt === 1) return [base[1], base[0], base[2], base[3]];
-          return shuffleArray(base);
-        }
-        // Campuran: 2 Hot teratas + 2 Cold terbawah ditempatkan sesuai posisi terkuat/terjarangnya
-        const mixed = [
-          { digit: hotOrder[0], preferLowest: false },
-          { digit: coldOrder[0], preferLowest: true },
-          { digit: hotOrder[1], preferLowest: false },
-          { digit: coldOrder[1], preferLowest: true },
-        ];
-        if (attempt === 0) return mixed;
-        if (attempt === 1) {
-          return [
-            { digit: hotOrder[0], preferLowest: false },
-            { digit: hotOrder[2], preferLowest: false },
-            { digit: coldOrder[0], preferLowest: true },
-            { digit: coldOrder[2], preferLowest: true },
-          ];
-        }
-        const hPair = shuffleArray(hotOrder).slice(0, 2).map((d) => ({ digit: d, preferLowest: false }));
-        const cPair = shuffleArray(coldOrder).slice(0, 2).map((d) => ({ digit: d, preferLowest: true }));
-        return shuffleArray([...hPair, ...cPair]);
-      };
-
-      for (let attempt = 0; attempt < 40 && combos.length < 4; attempt++) {
-        const items = buildItemList(attempt);
-        const code = placeDigitGroupByPosition(items, posCounts, attempt >= 2);
-        if (!seen.has(code)) {
-          seen.add(code);
-          combos.push(code);
-        }
-      }
-      return combos;
+      return [
+        {
+          title: 'Kombinasi 1 · Hot Global',
+          subtitle: 'Tertinggi → Terendah',
+          code: buildGlobalRankedCombo(hotPool, globalCounts, posCounts, false),
+        },
+        {
+          title: 'Kombinasi 2 · Cold Global',
+          subtitle: 'Terendah → Tertinggi',
+          code: buildGlobalRankedCombo(coldPool, globalCounts, posCounts, true),
+        },
+        {
+          title: 'Kombinasi 3 · Hot Posisi',
+          subtitle: 'Tertinggi di P1–P4',
+          code: buildPerPositionCombo(globalCounts, posCounts, false),
+        },
+        {
+          title: 'Kombinasi 4 · Cold Posisi',
+          subtitle: 'Terendah di P1–P4',
+          code: buildPerPositionCombo(globalCounts, posCounts, true),
+        },
+      ];
     }
 
     function renderFrequencyAnalysis() {
       const stats = computeFrequencyStats();
-      const { totalData, globalStats, posCounts } = stats;
+      const { totalData, globalCounts, globalStats, posCounts } = stats;
 
       document.getElementById('freqDataCount').textContent = formatId(totalData);
 
-      // Determine Top 4 Hot & Bottom 4 Cold digits
-      let hotOrder = [];
-      let coldOrder = [];
+      // Determine 4 Hot & 4 Cold digits (global)
+      let hotPool = [];
+      let coldPool = [];
       const hotDigits = new Set();
       const coldDigits = new Set();
       if (totalData > 0) {
-        hotOrder = selectDigitsByGlobalRank(globalStats, false, 4);
-        hotOrder.forEach((d) => hotDigits.add(d));
-        const remainingStats = globalStats.filter((item) => !hotDigits.has(item.digit));
-        coldOrder = selectDigitsByGlobalRank(remainingStats, true, 4);
-        coldOrder.forEach((d) => coldDigits.add(d));
+        const sortedDesc = globalStats.slice().sort((a, b) => b.count - a.count || a.digit - b.digit);
+        // Ambil 4 teratas; jika batas ke-4 seri, masukkan semua yang seri agar tie-breaker posisi memilih di P1..P4
+        const cutoffHot = sortedDesc[3].count;
+        hotPool = sortedDesc.filter((x) => x.count >= cutoffHot).map((x) => x.digit);
+        sortedDesc.slice(0, 4).forEach((x) => hotDigits.add(x.digit));
+
+        const remainingStats = globalStats.filter((x) => !hotDigits.has(x.digit));
+        const sortedAsc = remainingStats.slice().sort((a, b) => a.count - b.count || a.digit - b.digit);
+        const cutoffCold = sortedAsc[3].count;
+        coldPool = sortedAsc.filter((x) => x.count <= cutoffCold).map((x) => x.digit);
+        sortedAsc.slice(0, 4).forEach((x) => coldDigits.add(x.digit));
       }
 
       // Render Global Frequency Table
@@ -1083,43 +1064,28 @@
         posBody.appendChild(tr);
       }
 
-      // Update Mode Buttons
-      const modeButtons = [
-        { id: 'btnModeHot', mode: 'hot', activeClass: 'bg-red-600 text-white shadow-xs' },
-        { id: 'btnModeCold', mode: 'cold', activeClass: 'bg-blue-600 text-white shadow-xs' },
-        { id: 'btnModeMixed', mode: 'mixed', activeClass: 'bg-slate-800 text-white shadow-xs' },
-      ];
-      const inactiveClass = 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100';
-      for (const mb of modeButtons) {
-        const el = document.getElementById(mb.id);
-        el.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-          comboMode === mb.mode ? mb.activeClass : inactiveClass
-        }`;
-      }
-
-      // Render 4 Combination Chips
+      // Render 4 Combination Cards
       const comboContainer = document.getElementById('comboResults');
       comboContainer.innerHTML = '';
-      const combos = generateCombinations(stats, hotOrder, coldOrder);
+      const combos = generateCombinations(stats, hotPool, coldPool);
       if (combos.length === 0) {
         comboContainer.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Masukkan minimal 1 angka di Riwayat Input untuk menyusun kombinasi.</div>';
         return;
       }
 
-      const modeLabel =
-        comboMode === 'hot' ? 'Hot' : comboMode === 'cold' ? 'Cold' : 'Campuran';
-      combos.forEach((code, idx) => {
+      combos.forEach(({ title, subtitle, code }) => {
         const isAlreadyMarked = state.markedSet.has(parseInt(code, 10));
         const card = document.createElement('div');
         card.className = isAlreadyMarked
-          ? 'bg-red-50 border-2 border-red-400 rounded-xl p-3 text-center shadow-xs'
-          : 'bg-white border border-slate-200 rounded-xl p-3 text-center shadow-xs';
+          ? 'bg-red-50 border-2 border-red-400 rounded-xl p-3.5 text-center shadow-xs'
+          : 'bg-white border border-slate-200 rounded-xl p-3.5 text-center shadow-xs';
         const statusBadge = isAlreadyMarked
           ? '<span class="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">Sudah Keluar</span>'
           : '<span class="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">Belum Keluar</span>';
         card.innerHTML = `
-          <div class="text-[10px] font-semibold uppercase tracking-wider ${isAlreadyMarked ? 'text-red-500' : 'text-slate-400'}">Kombinasi #${idx + 1} · ${modeLabel}</div>
-          <div class="font-mono text-xl font-extrabold mt-1 tracking-widest ${isAlreadyMarked ? 'text-red-700' : 'text-slate-900'}">${code}</div>
+          <div class="text-[11px] font-bold ${isAlreadyMarked ? 'text-red-700' : 'text-slate-700'}">${title}</div>
+          <div class="text-[10px] ${isAlreadyMarked ? 'text-red-500' : 'text-slate-400'}">${subtitle}</div>
+          <div class="font-mono text-2xl font-extrabold mt-1.5 tracking-widest ${isAlreadyMarked ? 'text-red-700' : 'text-slate-900'}">${code}</div>
           ${statusBadge}
         `;
         comboContainer.appendChild(card);
@@ -1307,18 +1273,6 @@
       showToast('File CSV status 0000–9999 berhasil diunduh.', 'success');
     });
 
-    document.getElementById('btnModeHot').addEventListener('click', () => {
-      comboMode = 'hot';
-      renderFrequencyAnalysis();
-    });
-    document.getElementById('btnModeCold').addEventListener('click', () => {
-      comboMode = 'cold';
-      renderFrequencyAnalysis();
-    });
-    document.getElementById('btnModeMixed').addEventListener('click', () => {
-      comboMode = 'mixed';
-      renderFrequencyAnalysis();
-    });
     document.getElementById('btnRerollCombo').addEventListener('click', () => {
       renderFrequencyAnalysis();
     });
@@ -1329,4 +1283,3 @@
   </script>
 </body>
 </html>
-```
