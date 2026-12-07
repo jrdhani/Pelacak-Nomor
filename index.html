@@ -600,7 +600,7 @@
         const dt = new Date(year, month, d);
         const iso = toIsoDate(dt);
         if (iso > todayIso) continue;
-        if (DRAW_DAYS.has(dt.getDay())) {
+        if (DRAW_DAYS.has(dt.getDay()) && !countByDate.has(iso)) {
           options.push({ iso, dayNum: d, dayName: DAYS_ID[dt.getDay()] });
         }
       }
@@ -609,16 +609,14 @@
       if (options.length === 0) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Belum ada jadwal';
+        opt.textContent = 'Sudah terisi / belum ada jadwal';
         dayEl.appendChild(opt);
       } else {
         for (const item of options) {
           const opt = document.createElement('option');
           opt.value = item.iso;
-          const cnt = countByDate.get(item.iso) || 0;
           const dStr = String(item.dayNum).padStart(2, '0');
-          const cntTag = cnt > 0 ? ` (${cnt})` : '';
-          opt.textContent = `${item.dayName}, ${dStr}${cntTag}`;
+          opt.textContent = `${item.dayName}, ${dStr}`;
           dayEl.appendChild(opt);
         }
         if (prevVal && options.some((o) => o.iso === prevVal)) {
